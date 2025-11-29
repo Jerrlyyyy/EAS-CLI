@@ -8,77 +8,22 @@ import {
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
-  Alert,
+  StatusBar,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useAppContext } from '../../context/AppContext';
 
-import { auth, db } from '../../firebaseConfig';
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  updateProfile,
-} from 'firebase/auth';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
-
-export default function AuthScreen() {
+export default function HomeScreen() {
   const router = useRouter();
+  const { setName, setEmail } = useAppContext();
 
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [name, setName] = useState(''); // name for register
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [localName, setLocalName] = useState('');
+  const [localEmail, setLocalEmail] = useState('');
 
-  const handleSubmit = async () => {
-    if (mode === 'register') {
-      if (!name.trim() || !email.trim() || !password) {
-        Alert.alert('Error', 'Name, email and password are required.');
-        return;
-      }
-    } else {
-      if (!email.trim() || !password) {
-        Alert.alert('Error', 'Email and password are required.');
-        return;
-      }
-    }
-
-    setLoading(true);
-    try {
-      if (mode === 'register') {
-        const cred = await createUserWithEmailAndPassword(
-          auth,
-          email.trim(),
-          password
-        );
-
-        await updateProfile(cred.user, {
-          displayName: name.trim(),
-        }).catch(() => {});
-
-        await setDoc(doc(db, 'users', cred.user.uid), {
-          uid: cred.user.uid,
-          name: name.trim(),
-          email: cred.user.email,
-          createdAt: serverTimestamp(),
-        });
-      } else {
-        await signInWithEmailAndPassword(auth, email.trim(), password);
-      }
-
-      router.replace('/items');
-    } catch (err: any) {
-      console.log(err);
-      Alert.alert('Auth error', err.message ?? 'Something went wrong.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const toggleMode = () => {
-    setMode((prev) => (prev === 'login' ? 'register' : 'login'));
-    setName('');
-    setEmail('');
-    setPassword('');
+  const handleSave = () => {
+    setName(localName);
+    setEmail(localEmail);
+    router.push('/items'); // go to second page
   };
 
   return (
@@ -86,61 +31,51 @@ export default function AuthScreen() {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={styles.box}>
-        <Text style={styles.title}>
-          {mode === 'login' ? 'Login' : 'Register'}
-        </Text>
+      <StatusBar barStyle="light-content" />
+      <View style={styles.inner}>
+        {/* Expo-like logo pill */}
+        <View style={styles.logoRow}>
+          <View style={styles.logoCircle} />
+          <Text style={styles.logoText}>Expo Context Demo</Text>
+        </View>
 
-        {mode === 'register' && (
+        {/* Card */}
+        <View style={styles.box}>
+          <Text style={styles.title}>Welcome</Text>
+          <Text style={styles.subtitle}>
+            Enter your info and we’ll show it on the next screen using React
+            Context.
+          </Text>
+
+          <Text style={styles.label}>Name</Text>
           <TextInput
             style={styles.input}
-            placeholder="Name"
-            placeholderTextColor="#9ca3af"
-            value={name}
-            onChangeText={setName}
+            placeholder="Your name"
+            placeholderTextColor="#6b7280"
+            value={localName}
+            onChangeText={setLocalName}
           />
-        )}
 
-        <TextInput
-          style={styles.input}
-          placeholder="Email"
-          placeholderTextColor="#9ca3af"
-          autoCapitalize="none"
-          keyboardType="email-address"
-          value={email}
-          onChangeText={setEmail}
-        />
+          <Text style={styles.label}>Email</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="you@example.com"
+            placeholderTextColor="#6b7280"
+            value={localEmail}
+            onChangeText={setLocalEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+          />
 
-        <TextInput
-          style={styles.input}
-          placeholder="Password"
-          placeholderTextColor="#9ca3af"
-          secureTextEntry
-          value={password}
-          onChangeText={setPassword}
-        />
+          <TouchableOpacity style={styles.primaryBtn} onPress={handleSave}>
+            <Text style={styles.primaryBtnText}>Continue</Text>
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.primaryBtn}
-          onPress={handleSubmit}
-          disabled={loading}
-        >
-          <Text style={styles.primaryBtnText}>
-            {loading
-              ? 'Please wait...'
-              : mode === 'login'
-              ? 'Login'
-              : 'Register'}
+          <Text style={styles.helperText}>
+            This is just demo data stored in a Context Provider. No account
+            needed.
           </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.switchMode} onPress={toggleMode}>
-          <Text style={styles.switchModeText}>
-            {mode === 'login'
-              ? "Don't have an account? Register"
-              : 'Already have an account? Login'}
-          </Text>
-        </TouchableOpacity>
+        </View>
       </View>
     </KeyboardAvoidingView>
   );
@@ -149,59 +84,90 @@ export default function AuthScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#e5f1ff', // very light blue background
-    alignItems: 'center',
+    backgroundColor: '#020617', // deep slate (like Expo Go)
+  },
+  inner: {
+    flex: 1,
+    paddingHorizontal: 20,
+    paddingTop: 40,
+    paddingBottom: 32,
     justifyContent: 'center',
-    paddingHorizontal: 16,
+  },
+  logoRow: {
+    position: 'absolute',
+    top: 40,
+    left: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  logoCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 2,
+    borderColor: '#38bdf8', // cyan/blue
+    marginRight: 8,
+  },
+  logoText: {
+    color: '#e5e7eb',
+    fontSize: 14,
+    fontWeight: '600',
   },
   box: {
     width: '100%',
-    maxWidth: 400,
-    backgroundColor: '#ffffff', // white card
-    padding: 24,
-    borderRadius: 18,
-    // soft shadow
+    backgroundColor: '#020617',
+    padding: 22,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#1f2937',
     shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    shadowOpacity: 0.5,
+    shadowRadius: 30,
+    shadowOffset: { width: 0, height: 20 },
+    elevation: 10,
   },
   title: {
-    color: '#1d4ed8', // medium blue
+    color: '#f9fafb',
     fontSize: 24,
     fontWeight: '700',
-    marginBottom: 20,
-    textAlign: 'center',
+    marginBottom: 6,
+  },
+  subtitle: {
+    color: '#9ca3af',
+    fontSize: 13,
+    marginBottom: 18,
+  },
+  label: {
+    color: '#9ca3af',
+    fontSize: 12,
+    marginBottom: 4,
+    marginTop: 8,
   },
   input: {
-    backgroundColor: '#f9fafb', // very light gray/white
+    backgroundColor: '#020617',
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    marginBottom: 12,
-    color: '#111827', // dark text
+    color: '#f9fafb',
     borderWidth: 1,
-    borderColor: '#bfdbfe', // light blue border
+    borderColor: '#374151',
   },
   primaryBtn: {
-    backgroundColor: '#2563eb', // primary blue
+    marginTop: 18,
+    backgroundColor: '#38bdf8', // Expo-like cyan
     paddingVertical: 12,
-    borderRadius: 10,
+    borderRadius: 999,
     alignItems: 'center',
-    marginTop: 8,
   },
   primaryBtnText: {
-    color: '#ffffff',
+    color: '#0b1120',
     fontWeight: '700',
     fontSize: 16,
   },
-  switchMode: {
-    marginTop: 16,
-    alignItems: 'center',
-  },
-  switchModeText: {
-    color: '#1e40af', // darker blue
-    fontSize: 14,
+  helperText: {
+    marginTop: 12,
+    color: '#6b7280',
+    fontSize: 11,
+    textAlign: 'center',
   },
 });
