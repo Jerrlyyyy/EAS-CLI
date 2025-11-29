@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "854204658334",
+    "project_id": "its411-perez",
+    "storage_bucket": "its411-perez.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:854204658334:android:095fef3238a090d1b3418f",
+        "android_client_info": {
+          "package_name": "com.perezandroid.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBEzKnKqdEoPwfuprcvD_6Hi4B6OgMh-aY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
